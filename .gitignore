@@ -1,0 +1,42 @@
+# Python environments, caches, and generated output
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+.ipynb_checkpoints/
+
+# Local configuration and keys
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+*.p12
+
+# Local-only data and experiment artifacts
+/datasets/
+/data/
+/field-images/
+/evidence/
+/runs/
+/wandb/
+/checkpoints/
+/weights/
+/artifacts/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.engine
+*.safetensors
+*.tflite
+*.log
