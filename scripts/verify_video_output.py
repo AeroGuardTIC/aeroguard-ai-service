@@ -1,7 +1,10 @@
 
-# AeroGuard Phase 2
-# Portable annotated-video verification
+# ============================================================
+# AEROGUARD PHASE 2
+# Portable AVI / MP4 Output Verification
+# Experimental YOLO11n Exp05
 # No application-level OpenCV frame extraction
+# ============================================================
 
 import argparse
 import hashlib
@@ -13,36 +16,49 @@ from pathlib import Path
 import imageio_ffmpeg
 
 
-def sha256(path):
-    h = hashlib.sha256()
-
-    with path.open("rb") as f:
-        for chunk in iter(
-            lambda: f.read(1024 * 1024), b""
-        ):
-            h.update(chunk)
-
-    return h.hexdigest()
-
-
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 
 
+# ------------------------------------------------------------
+# 1. SHA256 VERIFICATION
+# ------------------------------------------------------------
+
+def sha256(path):
+
+    digest = hashlib.sha256()
+
+    with path.open("rb") as f:
+
+        for chunk in iter(
+            lambda: f.read(1024 * 1024),
+            b""
+        ):
+            digest.update(chunk)
+
+    return digest.hexdigest()
+
+
+# ------------------------------------------------------------
+# 2. VIDEO METADATA
+# ------------------------------------------------------------
+
 def video_info(path):
+
     result = subprocess.run(
         [
             FFMPEG,
             "-hide_banner",
-            "-i",
-            str(path)
+            "-i", str(path)
         ],
         capture_output=True,
         text=True
     )
 
     lines = [
-        line for line in result.stderr.splitlines()
-        if "Stream #" in line and "Video:" in line
+        line
+        for line in result.stderr.splitlines()
+        if "Stream #" in line
+        and "Video:" in line
     ]
 
     if not lines:
@@ -53,7 +69,8 @@ def video_info(path):
     line = lines[0]
 
     codec = re.search(
-        r"Video:\s*([a-zA-Z0-9_]+)", line
+        r"Video:\s*([a-zA-Z0-9_]+)",
+        line
     )
 
     size = re.search(
@@ -62,7 +79,8 @@ def video_info(path):
     )
 
     fps = re.search(
-        r"(\d+(?:\.\d+)?) fps\b", line
+        r"(\d+(?:\.\d+)?) fps\b",
+        line
     )
 
     if not codec or not size or not fps:
@@ -78,7 +96,12 @@ def video_info(path):
     }
 
 
+# ------------------------------------------------------------
+# 3. COMPLETE VIDEO DECODING
+# ------------------------------------------------------------
+
 def decode_count(path):
+
     result = subprocess.run(
         [
             FFMPEG,
@@ -100,13 +123,14 @@ def decode_count(path):
     )
 
     if result.returncode != 0:
+
         raise RuntimeError(
             "Video decoding failed: "
             + result.stderr[-1000:]
         )
 
     frames = re.findall(
-        r"(?m)^frame=(\d+)\s*$",
+        r"(?m)^frame=\s*(\d+)\s*$",
         result.stdout
     )
 
@@ -118,8 +142,46 @@ def decode_count(path):
     return int(frames[-1])
 
 
+# ------------------------------------------------------------
+# 4. DIMENSION AND FPS COMPARISON
+# ------------------------------------------------------------
+
+def verify_dimensions_and_fps(
+    reference,
+    candidate,
+    label
+):
+
+    if (
+        reference["width"] != candidate["width"]
+        or reference["height"] != candidate["height"]
+    ):
+
+        raise RuntimeError(
+            f"{label} resolution mismatch"
+        )
+
+    if abs(
+        reference["fps"] - candidate["fps"]
+    ) > 0.1:
+
+        raise RuntimeError(
+            f"{label} FPS mismatch"
+        )
+
+
+# ------------------------------------------------------------
+# 5. MAIN PROGRAM
+# ------------------------------------------------------------
+
 def main():
-    parser = argparse.ArgumentParser()
+
+    parser = argparse.ArgumentParser(
+        description=(
+            "AeroGuard AVI/MP4 "
+            "annotated video verification"
+        )
+    )
 
     parser.add_argument(
         "--source",
@@ -141,10 +203,15 @@ def main():
 
     args = parser.parse_args()
 
-    source = args.source.resolve()
-    run_dir = args.run_dir.resolve()
+    if args.expected_frames <= 0:
 
-    annotated_avi = run_dir / source.name
+        parser.error(
+            "Expected frames must be positive"
+        )
+
+    source = args.source.resolve()
+
+    run_dir = args.run_dir.resolve()
 
     output_mp4 = (
         run_dir / "Annotated_H264.mp4"
@@ -158,21 +225,37 @@ def main():
         run_dir / "report.json"
     )
 
-    for path in [
-        source,
-        annotated_avi,
-        inference_report
-    ]:
-        if not path.is_file():
-            raise FileNotFoundError(path)
-
-    if args.expected_frames <= 0:
-        parser.error("Expected frames must be positive")
-
-    if output_mp4.exists() or report_path.exists():
-        raise RuntimeError(
-            "Existing outputs must not be overwritten"
+    if not source.is_file():
+        raise FileNotFoundError(
+            "Source video missing"
         )
+
+    if not run_dir.is_dir():
+        raise FileNotFoundError(
+            "Inference output folder missing"
+        )
+
+    if not inference_report.is_file():
+        raise FileNotFoundError(
+            "Inference report missing"
+        )
+
+    if output_mp4.exists():
+
+        raise RuntimeError(
+            "Output MP4 already exists. "
+            "Existing evidence will not be overwritten."
+        )
+
+    if report_path.exists():
+
+        raise RuntimeError(
+            "Validation report already exists"
+        )
+
+    # --------------------------------------------------------
+    # 6. READ ACTUAL YOLO OUTPUT FILENAME
+    # --------------------------------------------------------
 
     previous = json.loads(
         inference_report.read_text(
@@ -180,131 +263,347 @@ def main():
         )
     )
 
-    source_hash = sha256(source)
-    annotated_hash = sha256(annotated_avi)
+    output_names = previous.get(
+        "annotated_videos",
+        []
+    )
 
-    if source_hash != previous["source_video_sha256"]:
+    if (
+        not isinstance(output_names, list)
+        or len(output_names) != 1
+    ):
+
+        raise RuntimeError(
+            "Expected exactly one annotated video"
+        )
+
+    output_name = output_names[0]
+
+    if (
+        not isinstance(output_name, str)
+        or Path(output_name).name != output_name
+    ):
+
+        raise RuntimeError(
+            "Invalid annotated output filename"
+        )
+
+    annotated_video = (
+        run_dir / output_name
+    ).resolve()
+
+    if annotated_video.parent != run_dir:
+
+        raise RuntimeError(
+            "Invalid annotated output path"
+        )
+
+    if annotated_video == source:
+
+        raise RuntimeError(
+            "Annotated output cannot be source video"
+        )
+
+    if annotated_video == output_mp4:
+
+        raise RuntimeError(
+            "Input and final output paths overlap"
+        )
+
+    if not annotated_video.is_file():
+
+        raise FileNotFoundError(
+            f"Annotated video missing: {annotated_video}"
+        )
+
+    if annotated_video.suffix.lower() not in (
+        ".avi",
+        ".mp4",
+        ".mkv"
+    ):
+
+        raise RuntimeError(
+            "Unsupported annotated output format"
+        )
+
+    # --------------------------------------------------------
+    # 7. SOURCE AND OUTPUT INTEGRITY
+    # --------------------------------------------------------
+
+    source_hash = sha256(source)
+
+    annotated_hash = sha256(
+        annotated_video
+    )
+
+    if source_hash != previous[
+        "source_video_sha256"
+    ]:
+
         raise RuntimeError(
             "Source video SHA256 mismatch"
         )
 
-    if previous["frames_processed"] != args.expected_frames:
+    if previous[
+        "frames_processed"
+    ] != args.expected_frames:
+
         raise RuntimeError(
             "Inference report frame count mismatch"
         )
 
+    print("=" * 65)
     print("AEROGUARD VIDEO OUTPUT VERIFICATION")
-    print("=" * 60)
+    print("=" * 65)
+
+    print("Source:", source.name)
+
+    print(
+        "Actual YOLO output:",
+        annotated_video.name
+    )
+
+    print("Source SHA256: VERIFIED")
+
+    # --------------------------------------------------------
+    # 8. VERIFY VIDEO METADATA AND FRAME COUNTS
+    # --------------------------------------------------------
 
     source_info = video_info(source)
-    annotated_info = video_info(annotated_avi)
+
+    annotated_info = video_info(
+        annotated_video
+    )
 
     source_frames = decode_count(source)
-    annotated_frames = decode_count(annotated_avi)
+
+    annotated_frames = decode_count(
+        annotated_video
+    )
 
     if source_frames != args.expected_frames:
+
         raise RuntimeError(
-            "Source frame count mismatch"
+            f"Source frame count mismatch: "
+            f"{source_frames}/{args.expected_frames}"
         )
 
     if annotated_frames != args.expected_frames:
+
         raise RuntimeError(
-            "Annotated AVI frame count mismatch"
+            f"Annotated frame count mismatch: "
+            f"{annotated_frames}/{args.expected_frames}"
         )
 
-    if (
-        source_info["width"] != annotated_info["width"]
-        or source_info["height"] != annotated_info["height"]
-        or abs(
-            source_info["fps"] - annotated_info["fps"]
-        ) > 0.1
-    ):
-        raise RuntimeError(
-            "Annotated AVI dimensions/FPS mismatch"
-        )
+    verify_dimensions_and_fps(
+        source_info,
+        annotated_info,
+        "Annotated video"
+    )
 
     print("Source codec:", source_info["codec"])
-    print("Annotated codec:", annotated_info["codec"])
-    print("Frames:", annotated_frames)
+
+    print(
+        "Annotated codec:",
+        annotated_info["codec"]
+    )
+
+    print("Source frames:", source_frames)
+
+    print(
+        "Annotated frames:",
+        annotated_frames
+    )
+
+    print(
+        "Source resolution:",
+        source_info["width"],
+        "x",
+        source_info["height"]
+    )
+
+    print("Source FPS:", source_info["fps"])
+
+    # --------------------------------------------------------
+    # 9. GENERATE H264 MP4
+    # --------------------------------------------------------
 
     print("\nConverting to H264 MP4...")
 
+    command = [
+        FFMPEG,
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel", "error",
+        "-xerror",
+        "-n",
+        "-i", str(annotated_video),
+        "-map", "0:v:0",
+        "-an",
+        "-c:v", "libx264",
+        "-preset", "veryfast",
+        "-crf", "20",
+        "-pix_fmt", "yuv420p",
+        "-fps_mode", "passthrough",
+        "-movflags", "+faststart",
+        str(output_mp4)
+    ]
+
     subprocess.run(
-        [
-            FFMPEG,
-            "-nostdin",
-            "-hide_banner",
-            "-loglevel", "error",
-            "-n",
-            "-i", str(annotated_avi),
-            "-map", "0:v:0",
-            "-an",
-            "-c:v", "libx264",
-            "-preset", "veryfast",
-            "-crf", "20",
-            "-pix_fmt", "yuv420p",
-            "-movflags", "+faststart",
-            str(output_mp4)
-        ],
+        command,
         check=True
     )
 
+    if not output_mp4.is_file():
+
+        raise RuntimeError(
+            "Final MP4 was not generated"
+        )
+
+    # --------------------------------------------------------
+    # 10. FINAL MP4 VERIFICATION
+    # --------------------------------------------------------
+
     mp4_info = video_info(output_mp4)
+
     mp4_frames = decode_count(output_mp4)
 
     if mp4_info["codec"] != "h264":
-        raise RuntimeError("Output codec is not H264")
 
-    if mp4_frames != args.expected_frames:
-        raise RuntimeError("MP4 frame count mismatch")
-
-    if (
-        mp4_info["width"] != source_info["width"]
-        or mp4_info["height"] != source_info["height"]
-        or abs(mp4_info["fps"] - source_info["fps"]) > 0.1
-    ):
         raise RuntimeError(
-            "MP4 resolution/FPS mismatch"
+            "Final output codec is not H264"
         )
 
-    if sha256(source) != source_hash:
-        raise RuntimeError("Source video changed")
+    if mp4_frames != args.expected_frames:
 
-    if sha256(annotated_avi) != annotated_hash:
-        raise RuntimeError("Annotated AVI changed")
+        raise RuntimeError(
+            f"Final MP4 frame mismatch: "
+            f"{mp4_frames}/{args.expected_frames}"
+        )
 
-    report = {
-        "project": "AeroGuard Phase 2",
-        "model": "Experimental Exp05",
-        "status": "DECODE_VERIFIED_PLAYBACK_PENDING",
-        "source_sha256": source_hash,
-        "annotated_avi_sha256": annotated_hash,
-        "h264_mp4_sha256": sha256(output_mp4),
-        "source": source_info,
-        "annotated_avi": annotated_info,
-        "h264_mp4": mp4_info,
-        "source_frames": source_frames,
-        "annotated_frames": annotated_frames,
-        "h264_frames": mp4_frames,
-        "manual_playback": "PENDING",
-        "model_accuracy": "NOT_VERIFIED",
-        "original_modified": False,
-        "model_modified": False
-    }
-
-    report_path.write_text(
-        json.dumps(report, indent=2),
-        encoding="utf-8"
+    verify_dimensions_and_fps(
+        source_info,
+        mp4_info,
+        "Final MP4"
     )
 
-    print("\nSTEP 8B TECHNICAL PASS")
-    print("Frames:", mp4_frames)
+    if sha256(source) != source_hash:
+
+        raise RuntimeError(
+            "Original source video changed"
+        )
+
+    if sha256(
+        annotated_video
+    ) != annotated_hash:
+
+        raise RuntimeError(
+            "Annotated video changed"
+        )
+
+    # --------------------------------------------------------
+    # 11. SAVE VALIDATION JSON
+    # --------------------------------------------------------
+
+    report = {
+
+        "project": "AeroGuard Phase 2",
+
+        "model": "Experimental Exp05",
+
+        "status":
+            "DECODE_VERIFIED_PLAYBACK_PENDING",
+
+        "source_filename": source.name,
+
+        "annotated_filename":
+            annotated_video.name,
+
+        "source_sha256": source_hash,
+
+        "annotated_video_sha256":
+            annotated_hash,
+
+        "h264_mp4_sha256":
+            sha256(output_mp4),
+
+        "source": source_info,
+
+        "annotated_video":
+            annotated_info,
+
+        "h264_mp4": mp4_info,
+
+        "source_frames": source_frames,
+
+        "annotated_frames":
+            annotated_frames,
+
+        "h264_frames": mp4_frames,
+
+        "audio_retained": False,
+
+        "manual_playback": "PENDING",
+
+        "model_accuracy": "NOT_VERIFIED",
+
+        "original_modified": False
+    }
+
+    with report_path.open(
+        "x",
+        encoding="utf-8"
+    ) as f:
+
+        json.dump(
+            report,
+            f,
+            indent=2
+        )
+
+    # --------------------------------------------------------
+    # 12. FINAL RESULT
+    # --------------------------------------------------------
+
+    print("\n" + "=" * 65)
+
+    print("VIDEO VERIFICATION PASS")
+
+    print("=" * 65)
+
+    print("Source frames:", source_frames)
+
+    print(
+        "Annotated frames:",
+        annotated_frames
+    )
+
+    print("Final MP4 frames:", mp4_frames)
+
     print("Output codec:", mp4_info["codec"])
-    print("Output resolution:",
-          mp4_info["width"], "x", mp4_info["height"])
+
+    print(
+        "Output resolution:",
+        mp4_info["width"],
+        "x",
+        mp4_info["height"]
+    )
+
+    print("Output FPS:", mp4_info["fps"])
+
     print("Output:", output_mp4)
+
     print("Validation JSON:", report_path)
+
+    print("Original video: UNCHANGED")
+
+    print("Annotated input: UNCHANGED")
+
     print("Manual playback: PENDING")
+
+    print("Model accuracy: NOT VERIFIED")
+
+    print("\nSTEP 10E VIDEO VERIFICATION PASS")
 
 
 if __name__ == "__main__":
