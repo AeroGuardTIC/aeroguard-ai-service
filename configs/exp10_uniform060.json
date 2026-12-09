@@ -1,0 +1,46 @@
+{
+  "checkpoint_sha256": "099f0888865a713681763e62e75f413419fe9544bf77231355d2c5a88e0a3817",
+  "classes": [
+    "Artificial Container",
+    "Breeding Place",
+    "Drain-Inlet",
+    "Tire"
+  ],
+  "input_size": 512,
+  "initial_conf": 0.001,
+  "initial_nms": 0.5,
+  "max_det": 100,
+  "rect": false,
+  "device": "cpu",
+  "profiles": {
+    "uniform_035_reference": {
+      "thresholds": [
+        0.35,
+        0.35,
+        0.35,
+        0.35
+      ],
+      "nms": 0.5
+    },
+    "balanced_candidate": {
+      "thresholds": [
+        0.45,
+        0.4,
+        0.7,
+        0.7
+      ],
+      "nms": 0.3
+    },
+    "uniform_060_candidate": {
+      "thresholds": [
+        0.6,
+        0.6,
+        0.6,
+        0.6
+      ],
+      "nms": 0.5
+    }
+  },
+  "balanced_target_met": false,
+  "production_approved": false
+}

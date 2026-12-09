@@ -1,0 +1,60 @@
+{
+  "status": "PASS_EXP10_REPOSITORY_VERIFICATION",
+  "date": "2026-12-09",
+  "model": "YOLO11n Exp10",
+  "version": "exp10-uniform_060_candidate-8f030337",
+  "checkpoint_sha256": "099f0888865a713681763e62e75f413419fe9544bf77231355d2c5a88e0a3817",
+  "profile_sha256": "8f030337a93c183a2bfa9ef0cfb8c050534fad4ec8d863c24c36a23b114cae9a",
+  "source_sha256": "26144c4a7bcfc5a2bda00e35837fabfb1d7587e7f2ee56625a8037c4dbd9bc64",
+  "confidence_thresholds": [
+    0.6,
+    0.6,
+    0.6,
+    0.6
+  ],
+  "nms_iou": 0.5,
+  "image_size": 512,
+  "historical_validation": {
+    "images": 221,
+    "annotations": 416,
+    "TP": 236,
+    "FP": 27,
+    "FN": 180,
+    "precision": 0.8973384030418251,
+    "recall": 0.5673076923076923,
+    "F1": 0.695139911634757
+  },
+  "video_api_test": {
+    "videos": 2,
+    "sampled_frames": 328,
+    "detections": 54,
+    "inference_errors": 0,
+    "class_counts": {
+      "Artificial Container": 9,
+      "Breeding Place": 37,
+      "Drain-Inlet": 4,
+      "Tire": 4
+    },
+    "cpu_gpu_frame_class_count_parity": true,
+    "mean_api_latency_ms": 60.07684390238509,
+    "elapsed_seconds": 33.56282430000283
+  },
+  "runtime_versions": {
+    "torch": "2.13.0+cu130",
+    "ultralytics": "8.4.118",
+    "fastapi": "0.162.5",
+    "uvicorn": "0.54.0",
+    "python-multipart": "0.0.32",
+    "python-dotenv": "1.2.4"
+  },
+  "limitations": [
+    "Independent validation pending",
+    "Historical recall target not met",
+    "Oversized breeding-place boxes remain",
+    "Vehicle-specific improvement unverified",
+    "Human verification required",
+    "CPU/GPU count parity only",
+    "Full-stack integration not verified"
+  ],
+  "production_approved": false
+}
