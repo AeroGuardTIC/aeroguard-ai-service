@@ -1,0 +1,3 @@
+# Preserve SHA256-pinned integration artifacts
+configs/exp10_uniform060.json -text
+scripts/app_contract_v1.py -text
