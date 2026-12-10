@@ -1,3 +1,7 @@
 # Preserve SHA256-pinned integration artifacts
 configs/exp10_uniform060.json -text
 scripts/app_contract_v1.py -text
+
+# Preserve pinned DH12 candidate artifacts
+dh12/exp10_experimental/*.py -text
+dh12/exp10_experimental/*.yaml -text

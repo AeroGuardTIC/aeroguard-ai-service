@@ -1,0 +1,116 @@
+{
+  "project": "AeroGuard Phase 2",
+  "date": "2026-12-10",
+  "authorization": "AG-TL-KAYAL-EXP10-FINAL-20261210-01",
+  "status": "EXPERIMENTAL_CANDIDATE_REVIEW",
+  "baseCommit": "ea870ce250eb5cc41cbd8237e3f2173b3486cd0a",
+  "models": {
+    "Exp05": {
+      "sha256": "d9502908fd0eb73a61286692666dc04293c5802fbe9ed864485938d380ede390",
+      "fixed060": {
+        "tp": 270,
+        "fp": 45,
+        "fn": 111
+      },
+      "map50Pct": 84.5057,
+      "map50To95Pct": 58.5161,
+      "role": "Verified isolated fallback"
+    },
+    "Exp09": {
+      "sha256": "bcda16a1a8b81fcc804d8da9be642a0ae1cc35f727aa7d41e4ff7407b70d378e",
+      "fixed060": {
+        "tp": 265,
+        "fp": 49,
+        "fn": 116
+      },
+      "map50Pct": 90.2434,
+      "map50To95Pct": 65.1775,
+      "role": "Comparison candidate"
+    },
+    "Exp10": {
+      "sha256": "099f0888865a713681763e62e75f413419fe9544bf77231355d2c5a88e0a3817",
+      "fixed060": {
+        "tp": 265,
+        "fp": 44,
+        "fn": 116
+      },
+      "map50Pct": 84.1062,
+      "map50To95Pct": 58.2748,
+      "role": "Staging integration candidate"
+    }
+  },
+  "evaluation": {
+    "testImages": 223,
+    "groundTruthObjects": 381,
+    "negativeImages": 53,
+    "independentFieldValidation": false
+  },
+  "d34": {
+    "lowFloor": {
+      "tp": 356,
+      "fp": 3048,
+      "fn": 25
+    },
+    "filtered": {
+      "tp": 265,
+      "fp": 43,
+      "fn": 116
+    },
+    "falsePositiveReductionPct": 98.5892,
+    "truePositiveRetentionPct": 74.4382,
+    "precisionPct": 86.039,
+    "recallPct": 69.5538,
+    "f1Pct": 76.9231
+  },
+  "dh12": {
+    "mediaType": "SYNTHETIC",
+    "frames": 20,
+    "detections": 0,
+    "events": 0,
+    "pipelinePassed": true,
+    "backendReaderChecksPassed": 21,
+    "genuineFootageAccepted": false,
+    "backendImportAccepted": false,
+    "sourceFileHashes": {
+      "aeroguard_dh11c01_engine.py": "7250c623bcbd738713a700e852c0ace05ad091344cfd05547489f1e6a03721d5",
+      "aeroguard_dh11c02_events.py": "8dad6f5a51764e897c587376c889740e267de0f1501fdd0a33df7f2e9f004a09",
+      "aeroguard_dh11c03_highlights.py": "29630341ae3a86644a59e8e01fc9185514d22b240fc1039e4eb4df426193cd84",
+      "aeroguard_dh11c04_pipeline.py": "6a3afec3a4ea8de3d252b0ee55b5cef1ce2167031f378620c2a53b59999d0237",
+      "tracker_config.yaml": "750ac5895f53bea814a5dc3a215ba3d754f026e8bb78890bdcf8563b1193477d"
+    }
+  },
+  "rollback": {
+    "stagesPassed": 3,
+    "inferenceRequestsPassed": 15,
+    "restoredOutputsMatched": true,
+    "operationalModelChanged": false
+  },
+  "database": {
+    "migrationCount": 15,
+    "restorePassed": true,
+    "cleanupChecksPassed": 12,
+    "verifiedBackupRetained": true
+  },
+  "security": {
+    "databaseGuardChecksPassed": 6,
+    "databaseStateChecksPassed": 7,
+    "observedRevokedSessions": 10,
+    "observedRevokedRefreshTokens": 12,
+    "currentAuthenticationVerified": false
+  },
+  "evidenceHashes": {
+    "commonDatasetAudit": "43f29a1ca2a132525496b33c547b0cfd3dc2687e24e0526ced52868e10942a07",
+    "modelComparison": "950762202b79d8f5746a74ba663374d1e3480a6db1fdac9538d0f4f1584d2e85",
+    "fixedThresholdComparison": "a77de1b33703947f6a850bd808ea15e7006f744ef54be5fc3e3140a8fd749b96",
+    "exp05Fallback": "d6265624953c14b54423e11a49a29751f982a3c81177e8eaa725fbfd12edb370",
+    "d34Evaluation": "7d37c47234be7da92a61e2e943b0fc6ca94faa7716b85157b3b7c6d38a66f56e",
+    "dh12Candidate": "a782f584cc8721da81e3e8a89cbb26044a85f5587a19f5d727948743ea4e39fd",
+    "dh12BackendCompatibility": "433c5bd4e13a0de16db515c82f306b0d99709604c4b30bbb6a7245f4264261de",
+    "isolatedRollback": "b86ebe3c9fc0b91c2e6695c21728a4027fc6082620c3e9f866adf27d3f34936e",
+    "databaseRestore": "62c6b2331afc4245f0e88dc82caa8c01a55f678ae5469831a1f8e7f75c35c35d",
+    "databaseCleanup": "cac4970326de683237ac5f4964789e1eabe0a8fedcba735cadf437f182e78d41",
+    "finalAudit": "5779e4aff0476e2af7d9d50e8f239de7a9d816772b3a38be795b0d6f68735c15",
+    "securityState": "3cb66c9b5bd7848a2be3e9cae8b4f791206dd828890f8c50e7cd93e30244f333"
+  },
+  "productionApproved": false
+}
